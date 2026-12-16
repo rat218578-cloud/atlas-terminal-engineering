@@ -1,0 +1,94 @@
+name: Build ATLAS Classic Terminal for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/web/public/terminal.html"
+      - ".github/workflows/build-atlas-terminal-windows.yml"
+      - "desktop/**"
+      - "services/**"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout ATLAS
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Build web workspace
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Activate the original dense terminal interface
+        shell: pwsh
+        run: |
+          $terminal = "apps/web/public/terminal.html"
+          if (!(Test-Path $terminal)) { throw "Original terminal bundle is missing" }
+          $html = Get-Content $terminal -Raw
+          if ($html -notmatch "ATLAS Terminal") { throw "Terminal branding check failed" }
+          if ($html -notmatch "H-SPLIT" -or $html -notmatch "QUAD") { throw "Classic workstation layouts are missing" }
+          Copy-Item $terminal "apps/web/dist/index.html" -Force
+          Get-Item "apps/web/dist/index.html" | Format-List Name,Length
+
+      - name: Install ATLAS API and desktop dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install -r desktop/requirements-windows.txt
+          python -m pip install pytest
+
+      - name: Run backend contract tests
+        run: python -m pytest -q
+
+      - name: Package Windows desktop application
+        run: pyinstaller --clean --noconfirm desktop/ATLAS.spec
+
+      - name: Verify and archive portable application
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/ATLAS/ATLAS.exe")) { throw "ATLAS.exe was not generated" }
+          if (!(Test-Path "dist/ATLAS/_internal")) { throw "PyInstaller runtime files are missing" }
+          Compress-Archive -Path "dist/ATLAS/*" -DestinationPath "dist/ATLAS-Windows-x64.zip" -Force
+          Get-Item "dist/ATLAS-Windows-x64.zip" | Format-List Name,Length
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compile Windows installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
+          if (!(Test-Path $iscc)) { $iscc = "${env:ProgramFiles}\\Inno Setup 6\\ISCC.exe" }
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found" }
+          & $iscc "desktop/ATLAS-Setup.iss"
+          if (!(Test-Path "dist/ATLAS-Setup-0.4.0.exe")) { throw "ATLAS installer was not generated" }
+
+      - name: Upload classic terminal distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-Bloomberg-Style-Windows-x64
+          path: |
+            dist/ATLAS-Windows-x64.zip
+            dist/ATLAS-Setup-0.4.0.exe
+          if-no-files-found: error
+          retention-days: 30
