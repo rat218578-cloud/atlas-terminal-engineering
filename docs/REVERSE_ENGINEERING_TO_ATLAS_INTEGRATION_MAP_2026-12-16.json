@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-16",
+  "source_scope": {
+    "binary": "car_component3.exe",
+    "sha256": "39ca11785df6b6821a748b45402f49b67a5d62f30ee1e50f6fb6534554ddbda7"
+  },
+  "validated": {
+    "c1_records": 2554,
+    "c1_blocks": 9508,
+    "encoder_blobs_byte_identical": "2554/2554",
+    "bsdiff43_patches_applied": "1477/1477",
+    "patch_failures": 0,
+    "patch_missing_bases": 0,
+    "patch_output_bytes": 218784257,
+    "cms_signatures": "3/3"
+  },
+  "integration_principles": [
+    "independent implementation",
+    "authorized data sources only",
+    "no proprietary code or endpoints",
+    "provenance and SHA-256",
+    "no fabricated financial data"
+  ],
+  "mappings": [
+    {
+      "source": "Package and manifests",
+      "atlas": "provider contracts and dataset metadata",
+      "status": "design"
+    },
+    {
+      "source": "CMS and OCSP",
+      "atlas": "provider identity and transport trust",
+      "status": "conceptual_only"
+    },
+    {
+      "source": "Repository and cache",
+      "atlas": "SQLite repository and dataset cache",
+      "status": "partial"
+    },
+    {
+      "source": "Updater full-vs-diff",
+      "atlas": "incremental sync/checkpoints",
+      "status": "pending"
+    },
+    {
+      "source": "BSDIFF43",
+      "atlas": "no direct financial-domain mapping",
+      "status": "not_in_runtime"
+    },
+    {
+      "source": "Decoder",
+      "atlas": "provider parsers and normalizers",
+      "status": "partial"
+    },
+    {
+      "source": "Storage and integrity",
+      "atlas": "SQLite plus SHA-256 lineage",
+      "status": "partial"
+    },
+    {
+      "source": "HTTP/TLS",
+      "atlas": "official provider adapters",
+      "status": "pending"
+    }
+  ],
+  "not_revealed_by_current_binary": [
+    "market quotes",
+    "charts",
+    "news",
+    "financial calendar",
+    "trading functions",
+    "terminal UI workflows"
+  ],
+  "known_limit": "Repository-to-HTTP chain and production endpoint not proven; separate updater/launcher binary absent from analyzed corpus."
+}
